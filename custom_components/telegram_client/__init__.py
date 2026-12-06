@@ -82,11 +82,22 @@ async def async_setup_entry(
             },
         )
     coordinator = TelegramClientCoordinator(hass, entry)
+
+    async def async_close_client() -> None:
+        try:
+            await coordinator.async_client_disconnect()
+        finally:
+            coordinators = hass.data[DOMAIN]
+            if coordinators.get(entry.entry_id) is coordinator:
+                del coordinators[entry.entry_id]
+
+    # Home Assistant also runs unload callbacks when entry setup fails.
+    entry.async_on_unload(async_close_client)
     await coordinator.async_client_start()
+    await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator
     entry.async_on_unload(entry.add_update_listener(coordinator.resubscribe_listeners))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
-    await coordinator.async_config_entry_first_refresh()
 
     return True
 
@@ -95,12 +106,7 @@ async def async_unload_entry(
     hass: HomeAssistant, entry: TelegramClientEntryConfigEntry
 ) -> bool:
     """Handle Telegram client config entry unload."""
-    await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
-    coordinator: TelegramClientCoordinator = hass.data[DOMAIN].get(entry.entry_id)
-    if coordinator:
-        await coordinator.async_client_disconnect()
-
-    return True
+    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
 
 
 def _register_service(hass: HomeAssistant, service: str, schema):
