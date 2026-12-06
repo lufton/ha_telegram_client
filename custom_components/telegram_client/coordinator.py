@@ -589,8 +589,7 @@ class TelegramClientCoordinator(DataUpdateCoordinator):
 
     async def async_client_disconnect(self, retries=5, delay=1):
         """Handle Telegram client stop."""
-        if self._client.is_connected():
-            await self._client.disconnect()
+        await self._client.disconnect()
 
     def _subscribe_listeners(self, entry: ConfigEntry) -> None:
         """Handle Telegram client events listeners subscription."""
